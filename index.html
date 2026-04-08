@@ -1,0 +1,63 @@
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+
+<script>
+    // 1. الاتصال بالسيرفر
+    const socket = io('http://localhost:3000'); 
+
+    let timeLeft = 120;
+    let timerInterval = null;
+    let currentDefaultTime = 120;
+
+    // 2. تحديث الفانكشن عشان تبعت للسيرفر [cite: 12, 21, 27]
+    function setStage(name, time) {
+        pauseTimer();
+        timeLeft = time;
+        currentDefaultTime = time;
+        document.getElementById('stage-display').innerText = name;
+        document.getElementById('timer-display').innerText = timeLeft;
+        
+        // إرسال الأمر للمتسابقين عبر السيرفر
+        socket.emit('change-stage', { name, time });
+    }
+
+    // تحديث النقاط [cite: 17, 28, 38]
+    function updateScore(teamId, points) {
+        const scoreEl = document.getElementById(`score-${teamId}`);
+        let currentScore = parseInt(scoreEl.innerText);
+        scoreEl.innerText = currentScore + points;
+
+        // إرسال التحديث للسيرفر
+        socket.emit('update-score', { teamId, points });
+    }
+
+    function startTimer() {
+        if (timerInterval) return;
+        timerInterval = setInterval(() => {
+            if (timeLeft > 0) {
+                timeLeft--;
+                document.getElementById('timer-display').innerText = timeLeft;
+                // اختياري: ممكن تبعت الوقت ثانية بثانية لو عايز دقة رهيبة
+                // socket.emit('timer-tick', timeLeft); 
+            } else {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                alert("انتهى الوقت!");
+            }
+        }, 1000);
+        
+        socket.emit('timer-control', 'start');
+    }
+
+    function pauseTimer() {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        socket.emit('timer-control', 'pause');
+    }
+
+    function resetTimer() {
+        pauseTimer();
+        timeLeft = currentDefaultTime;
+        document.getElementById('timer-display').innerText = timeLeft;
+        socket.emit('timer-control', 'reset');
+    }
+</script>

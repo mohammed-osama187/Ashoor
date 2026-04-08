@@ -1,0 +1,49 @@
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+
+<script>
+    // تغيير الـ IP لعنوان جهازك اللي شغال عليه السيرفر
+    const socket = io('http://localhost:3000'); 
+
+    // استقبال تغيير المرحلة من الأدمن
+    socket.on('stage-updated', (data) => {
+        if(data.name.includes('جري الوحوش')) {
+            showScreen('blitz-screen');
+            document.getElementById('user-timer-blitz').innerText = data.time; [cite: 12]
+        } else if(data.name.includes('حظك نحس')) {
+            showScreen('gambler-screen'); [cite: 19]
+        } else if(data.name.includes('سلم عاشور')) {
+            showScreen('final-screen'); [cite: 25]
+        }
+    });
+
+    // استقبال أوامر التايمر اللحظية
+    socket.on('timer-action', (action) => {
+        if(action === 'start') {
+            console.log("التايمر بدأ عند الكل");
+        }
+    });
+
+    function showScreen(screenId) {
+        document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+        document.getElementById(screenId).classList.remove('hidden');
+        
+        if(screenId === 'final-screen') renderLadder(1); // يبدأ من الدرجة الأولى [cite: 26]
+    }
+
+    function renderLadder(currentStep) {
+        const ladder = document.getElementById('ladder');
+        ladder.innerHTML = '';
+        for(let i=1; i<=10; i++) {
+            const step = document.createElement('div');
+            step.className = `step ${i === currentStep ? 'active' : ''}`;
+            step.innerText = `درجة ${i}`;
+            ladder.appendChild(step);
+        }
+    }
+
+    function selectPoints(p) {
+        // نبعت للأدمن إن الفريق ده اختار نقاط معينة [cite: 22]
+        socket.emit('team-selected-points', { points: p });
+        alert("تم اختيار " + p + " نقطة! انتظر السؤال."); 
+    }
+</script>
